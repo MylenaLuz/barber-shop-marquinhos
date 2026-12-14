@@ -1,5 +1,5 @@
 const db = require("../db");
-const { uid } = require("../utils/id");
+const { uid, cancelCode } = require("../utils/id");
 const { upsertClient, normalizePhone } = require("./clients.model");
 
 async function listAppointments({ date, dateFrom, dateTo, barberId, status } = {}) {
@@ -46,8 +46,8 @@ async function createAppointment(data) {
   }
   await db.run(
     `INSERT INTO appointments
-      (id, barberId, serviceId, clientId, clientName, clientPhone, date, time, duration, price, status, isBlock, note)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      (id, barberId, serviceId, clientId, clientName, clientPhone, date, time, duration, price, status, isBlock, note, cancelCode)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       id,
       data.barberId,
@@ -62,9 +62,23 @@ async function createAppointment(data) {
       data.status || "confirmado",
       data.isBlock ? 1 : 0,
       data.note || "",
+      data.isBlock ? null : cancelCode(),
     ]
   );
   return await getAppointment(id);
+}
+// Agendamentos confirmados de um telefone, com nome do barbeiro/serviço
+// (usado na tela pública "Meus agendamentos").
+async function confirmedByPhone(phone) {
+  return await db.all(
+    `SELECT a.*, b.name AS barberName, s.name AS serviceName
+       FROM appointments a
+       LEFT JOIN barbers b ON b.id = a.barberId
+       LEFT JOIN services s ON s.id = a.serviceId
+      WHERE a.clientPhone = ? AND a.status = 'confirmado' AND a.isBlock = 0
+      ORDER BY a.date ASC, a.time ASC`,
+    [normalizePhone(phone)]
+  );
 }
 async function updateAppointment(id, data) {
   const current = await getAppointment(id);
@@ -103,6 +117,7 @@ module.exports = {
   listAppointments,
   getAppointment,
   activeForBarberOnDate,
+  confirmedByPhone,
   createAppointment,
   updateAppointment,
   deleteAppointment,

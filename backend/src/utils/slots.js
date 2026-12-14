@@ -21,6 +21,23 @@ function overlaps(aS, aE, bS, bE) {
 // não importa em qual fuso o servidor (Render, Vercel etc.) esteja rodando.
 // Isso evita o bug de "sumiço de horários" quando o servidor roda em UTC.
 function nowInSaoPaulo() {
+  try {
+    return nowInSaoPauloIntl();
+  } catch {
+    // Fallback: Brasília não tem mais horário de verão desde 2019, então
+    // é sempre UTC-3.
+    const d = new Date(Date.now() - 3 * 60 * 60 * 1000);
+    return {
+      year: d.getUTCFullYear(),
+      month: d.getUTCMonth() + 1,
+      day: d.getUTCDate(),
+      hour: d.getUTCHours(),
+      minute: d.getUTCMinutes(),
+    };
+  }
+}
+
+function nowInSaoPauloIntl() {
   const fmt = new Intl.DateTimeFormat("en-US", {
     timeZone: "America/Sao_Paulo",
     year: "numeric",
@@ -32,13 +49,17 @@ function nowInSaoPaulo() {
   });
   const parts = fmt.formatToParts(new Date());
   const get = (type) => parts.find((p) => p.type === type).value;
-  return {
+  const out = {
     year: Number(get("year")),
     month: Number(get("month")),
     day: Number(get("day")),
     hour: Number(get("hour")),
     minute: Number(get("minute")),
   };
+  if (Object.values(out).some((v) => !Number.isFinite(v))) throw new Error("Intl sem fuso");
+  // Alguns runtimes antigos devolvem "24" para meia-noite.
+  if (out.hour === 24) out.hour = 0;
+  return out;
 }
 
 function todayISO() {

@@ -1,4 +1,10 @@
 require("dotenv").config();
+
+// A barbearia funciona no horário de Brasília. Fixamos o fuso do processo
+// para que qualquer `new Date()` use America/Sao_Paulo, mesmo que o servidor
+// (Render, Railway, Vercel...) esteja configurado em UTC — era isso que fazia
+// o sistema achar que eram 15h quando na verdade eram 12h.
+process.env.TZ = process.env.APP_TIMEZONE || "America/Sao_Paulo";
 const express = require("express");
 const cors = require("cors");
 
@@ -26,7 +32,12 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-app.get("/api/health", (req, res) => res.json({ ok: true }));
+// Health check — também mostra a data/hora que o servidor está usando,
+// pra conferir rapidamente em produção se o fuso está certo.
+app.get("/api/health", (req, res) => {
+  const { todayISO, nowMinutesOfDay, minToTime } = require("./utils/slots");
+  res.json({ ok: true, today: todayISO(), now: minToTime(nowMinutesOfDay()), timezone: "America/Sao_Paulo" });
+});
 
 app.use("/api/auth", authRoutes);
 app.use("/api/barbers", barbersRoutes);

@@ -13,6 +13,7 @@ import MapContact from "../components/MapContact";
 import Footer from "../components/Footer";
 import BookingModal from "../components/BookingModal";
 import JoinClubModal from "../components/JoinClubModal";
+import MyAppointmentsModal from "../components/MyAppointmentsModal";
 import { useSiteData } from "../context/SiteDataContext";
 
 export default function Home() {
@@ -20,6 +21,7 @@ export default function Home() {
   const [bookingOpen, setBookingOpen] = useState(false);
   const [initialBarberId, setInitialBarberId] = useState(null);
   const [joinPlan, setJoinPlan] = useState(null);
+  const [myApptsOpen, setMyApptsOpen] = useState(false);
 
   function openBooking(barberId) {
     setInitialBarberId(barberId || null);
@@ -32,7 +34,7 @@ export default function Home() {
 
   return (
     <>
-      <Navbar onBook={() => openBooking(null)} />
+      <Navbar onBook={() => openBooking(null)} onMyAppointments={() => setMyApptsOpen(true)} />
       <Hero onBook={() => openBooking(null)} />
       <About />
       <Espaco />
@@ -49,7 +51,8 @@ export default function Home() {
         <button className="btn btn-gold" onClick={() => openBooking(null)}>Agendar horário</button>
       </div>
 
-      <BookingModal open={bookingOpen} onClose={() => setBookingOpen(false)} initialBarberId={initialBarberId} />
+      <BookingModal open={bookingOpen} onClose={() => setBookingOpen(false)} initialBarberId={initialBarberId} onOpenMyAppointments={() => setMyApptsOpen(true)} />
+      <MyAppointmentsModal open={myApptsOpen} onClose={() => setMyApptsOpen(false)} />
       <JoinClubModal plan={joinPlan} onClose={() => setJoinPlan(null)} />
       <style>{`@media (max-width: 640px){ .float-cta{ display:none; } }`}</style>
     </>

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Check, X as XIcon, Phone } from "@phosphor-icons/react";
 import { PlanRequestsAPI } from "../../services/resources";
 import { Panel } from "./Widgets";
-import { formatBRL, formatDateBR } from "../../services/format";
+import { formatBRL, formatDateBR, utcStampToLocalISO } from "../../services/format";
 
 export default function PlanRequestsManager({ onToast, onActivated }) {
   const [requests, setRequests] = useState([]);
@@ -60,7 +60,7 @@ export default function PlanRequestsManager({ onToast, onActivated }) {
                   </td>
                   <td style={{ padding: 12, borderBottom: "1px solid rgba(255,255,255,0.05)" }}>{r.planName}</td>
                   <td style={{ padding: 12, borderBottom: "1px solid rgba(255,255,255,0.05)" }} className="mono">{formatBRL(r.planPrice)}</td>
-                  <td style={{ padding: 12, borderBottom: "1px solid rgba(255,255,255,0.05)" }}>{formatDateBR(r.createdAt.slice(0, 10))}</td>
+                  <td style={{ padding: 12, borderBottom: "1px solid rgba(255,255,255,0.05)" }}>{formatDateBR(utcStampToLocalISO(r.createdAt))}</td>
                   <td style={{ padding: 12, borderBottom: "1px solid rgba(255,255,255,0.05)" }}>
                     <span className={`badge ${r.status === "ativado" ? "badge-concluido" : r.status === "recusado" ? "badge-cancelado" : "badge-confirmado"}`}>
                       {r.status === "ativado" ? "Ativado" : r.status === "recusado" ? "Recusado" : "Pendente"}

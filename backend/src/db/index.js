@@ -47,6 +47,14 @@ async function migrate() {
   if (!serviceColumns.some((column) => column.name === "active")) {
     await run("ALTER TABLE services ADD COLUMN active INTEGER NOT NULL DEFAULT 1");
   }
+
+  // Código para o próprio cliente cancelar o agendamento. Coluna nova e
+  // opcional (NULL nos agendamentos antigos) — só adiciona, não mexe em
+  // nenhum dado que já existe.
+  const apptColumns = await all("PRAGMA table_info(appointments)");
+  if (!apptColumns.some((column) => column.name === "cancelCode")) {
+    await run("ALTER TABLE appointments ADD COLUMN cancelCode TEXT");
+  }
 }
 
 module.exports = { all, get, run, migrate, client };

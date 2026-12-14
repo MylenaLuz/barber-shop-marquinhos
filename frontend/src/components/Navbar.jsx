@@ -13,7 +13,7 @@ const LINKS = [
   { href: "#local", label: "Localização" },
 ];
 
-export default function Navbar({ onBook }) {
+export default function Navbar({ onBook, onMyAppointments }) {
   const { settings } = useSiteData();
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -57,6 +57,11 @@ export default function Navbar({ onBook }) {
         </nav>
 
         <div style={{ display: "flex", alignItems: "center", gap: 12, flex: "none" }}>
+          {onMyAppointments && (
+            <button className="btn btn-ghost nav-desktop" onClick={onMyAppointments} style={{ whiteSpace: "nowrap" }}>
+              Meus agendamentos
+            </button>
+          )}
           <button className="btn btn-gold nav-desktop" onClick={onBook}>
             Agendar
           </button>
@@ -94,6 +99,17 @@ export default function Navbar({ onBook }) {
             >
               Agendar horário
             </button>
+            {onMyAppointments && (
+              <button
+                className="btn btn-ghost btn-block"
+                onClick={() => {
+                  setMobileOpen(false);
+                  onMyAppointments();
+                }}
+              >
+                Meus agendamentos / cancelar
+              </button>
+            )}
           </div>
         </motion.div>
       )}

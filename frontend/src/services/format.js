@@ -19,6 +19,15 @@ export function todayISO() {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
+// O banco grava createdAt/consumedAt em UTC ("YYYY-MM-DD HH:MM:SS").
+// Converte para a data (YYYY-MM-DD) no fuso de quem está vendo.
+export function utcStampToLocalISO(stamp) {
+  if (!stamp) return "";
+  const d = new Date(String(stamp).replace(" ", "T") + "Z");
+  if (Number.isNaN(d.getTime())) return String(stamp).slice(0, 10);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
 export function isoToDate(iso) {
   const [y, m, d] = iso.split("-").map(Number);
   return new Date(y, m - 1, d);

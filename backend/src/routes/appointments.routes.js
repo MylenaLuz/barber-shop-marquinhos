@@ -6,7 +6,8 @@ const Barbers = require("../models/barbers.model");
 const Transactions = require("../models/transactions.model");
 const Settings = require("../models/settings.model");
 const ClientPlans = require("../models/clientPlans.model");
-const { generateSlots } = require("../utils/slots");
+const { generateSlots, todayISO, nowMinutesOfDay, timeToMin } = require("../utils/slots");
+const { normalizePhone } = require("../models/clients.model");
 
 const router = express.Router();
 
@@ -65,6 +66,58 @@ router.post("/", async (req, res) => {
     status: "confirmado",
   });
   res.status(201).json(appt);
+});
+
+// O agendamento ainda não começou? (no horário de Brasília)
+function isUpcoming(appt) {
+  const today = todayISO();
+  if (appt.date > today) return true;
+  if (appt.date < today) return false;
+  return timeToMin(appt.time) > nowMinutesOfDay();
+}
+
+function publicView(a) {
+  return {
+    id: a.id,
+    date: a.date,
+    time: a.time,
+    duration: a.duration,
+    price: a.price,
+    barberName: a.barberName || "",
+    serviceName: a.serviceName || "",
+    // Agendamentos feitos antes desta versão não têm código.
+    requiresCode: !!a.cancelCode,
+  };
+}
+
+// Público: cliente consulta os próprios agendamentos futuros pelo telefone
+router.get("/mine", async (req, res) => {
+  const phone = normalizePhone(req.query.phone);
+  if (phone.length < 10) return res.status(400).json({ error: "Informe o telefone com DDD." });
+  const rows = await Appointments.confirmedByPhone(phone);
+  res.json(rows.filter(isUpcoming).map(publicView));
+});
+
+// Público: cliente cancela o próprio agendamento (telefone + código)
+router.post("/:id/cancel-public", async (req, res) => {
+  const { phone, code } = req.body || {};
+  const appt = await Appointments.getAppointment(req.params.id);
+  const samePhone = appt && normalizePhone(phone) && appt.clientPhone === normalizePhone(phone);
+  if (!appt || appt.isBlock || !samePhone) {
+    return res.status(404).json({ error: "Agendamento não encontrado para esse telefone." });
+  }
+  if (appt.cancelCode && String(code || "").trim().toUpperCase() !== appt.cancelCode) {
+    return res.status(403).json({ error: "Código de cancelamento incorreto." });
+  }
+  if (appt.status !== "confirmado") {
+    return res.status(409).json({ error: "Esse agendamento não pode mais ser cancelado." });
+  }
+  if (!isUpcoming(appt)) {
+    return res.status(409).json({ error: "O horário desse agendamento já passou." });
+  }
+  const note = [appt.note, "Cancelado pelo cliente pelo site."].filter(Boolean).join(" — ");
+  await Appointments.updateAppointment(appt.id, { status: "cancelado", note });
+  res.json({ ok: true });
 });
 
 // Protegido: listar (agenda do admin)

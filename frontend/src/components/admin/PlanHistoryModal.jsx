@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { X, CheckCircle } from "@phosphor-icons/react";
 import { ClientPlansAPI } from "../../services/resources";
-import { formatDateBR } from "../../services/format";
+import { formatDateBR, utcStampToLocalISO } from "../../services/format";
 
 export default function PlanHistoryModal({ clientPlanId, clientName, onClose }) {
   const [history, setHistory] = useState(null);
@@ -37,7 +37,7 @@ export default function PlanHistoryModal({ clientPlanId, clientName, onClose }) 
                 <CheckCircle size={18} color="var(--ok)" weight="fill" />
                 <div>
                   <div style={{ fontWeight: 700, fontSize: 13.5 }}>{h.serviceType}</div>
-                  <div style={{ fontSize: 11.5, color: "var(--silver-dim)" }}>{formatDateBR(h.appointmentDate || h.consumedAt.slice(0, 10))}</div>
+                  <div style={{ fontSize: 11.5, color: "var(--silver-dim)" }}>{formatDateBR(h.appointmentDate || utcStampToLocalISO(h.consumedAt))}</div>
                 </div>
               </div>
             ))}

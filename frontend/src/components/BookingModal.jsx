@@ -4,10 +4,11 @@ import { X, ArrowLeft, ArrowRight, CheckCircle, Clock } from "@phosphor-icons/re
 import { useSiteData } from "../context/SiteDataContext";
 import { AppointmentsAPI } from "../services/resources";
 import { formatBRL, formatDateLong, formatDuration, todayISO } from "../services/format";
+import { saveBooking } from "../services/myBookings";
 
 const TOTAL_STEPS = 6;
 
-export default function BookingModal({ open, onClose, initialBarberId }) {
+export default function BookingModal({ open, onClose, initialBarberId, onOpenMyAppointments }) {
   const { barbers, services } = useSiteData();
   const [step, setStep] = useState(1);
   const [barberId, setBarberId] = useState(null);
@@ -21,6 +22,7 @@ export default function BookingModal({ open, onClose, initialBarberId }) {
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
+  const [cancelCode, setCancelCode] = useState("");
 
   useEffect(() => {
     if (open) {
@@ -33,6 +35,7 @@ export default function BookingModal({ open, onClose, initialBarberId }) {
       setPhone("");
       setError("");
       setDone(false);
+      setCancelCode("");
     }
   }, [open, initialBarberId]);
 
@@ -54,7 +57,9 @@ export default function BookingModal({ open, onClose, initialBarberId }) {
     setSubmitting(true);
     setError("");
     try {
-      await AppointmentsAPI.createPublic({ barberId, serviceId, date, time, clientName: name, clientPhone: phone });
+      const appt = await AppointmentsAPI.createPublic({ barberId, serviceId, date, time, clientName: name, clientPhone: phone });
+      saveBooking(appt);
+      setCancelCode(appt?.cancelCode || "");
       setDone(true);
     } catch (e) {
       setError(e?.response?.data?.error || "Não foi possível confirmar o agendamento.");
@@ -189,7 +194,21 @@ export default function BookingModal({ open, onClose, initialBarberId }) {
               </div>
               <h3>Agendamento confirmado!</h3>
               <p style={{ color: "var(--silver-dim)", fontSize: 14.5 }}>Seu horário está reservado. Chegue com 5 minutos de antecedência.</p>
-              <button className="btn btn-gold" style={{ marginTop: 14 }} onClick={onClose}>Fechar</button>
+              {cancelCode && (
+                <div className="glass" style={{ padding: 16, margin: "16px auto 4px", maxWidth: 360, background: "rgba(205,164,78,0.07)", borderColor: "var(--line-gold)" }}>
+                  <div style={{ fontSize: 12.5, color: "var(--silver-dim)" }}>Seu código de cancelamento</div>
+                  <div className="mono" style={{ fontSize: 28, letterSpacing: "0.18em", color: "var(--gold)", fontWeight: 700, margin: "4px 0" }}>{cancelCode}</div>
+                  <div style={{ fontSize: 12.5, color: "var(--silver-dim)" }}>
+                    Guarde esse código (tire um print). Se não puder comparecer, cancele em <b>“Meus agendamentos”</b> no site.
+                  </div>
+                </div>
+              )}
+              <div style={{ display: "flex", gap: 10, justifyContent: "center", flexWrap: "wrap", marginTop: 14 }}>
+                {onOpenMyAppointments && (
+                  <button className="btn btn-ghost" onClick={() => { onClose(); onOpenMyAppointments(); }}>Meus agendamentos</button>
+                )}
+                <button className="btn btn-gold" onClick={onClose}>Fechar</button>
+              </div>
             </motion.div>
           )}
         </motion.div>

@@ -29,6 +29,8 @@ export const AppointmentsAPI = {
   slots: (barberId, date, serviceId) =>
     api.get("/appointments/slots", { params: { barberId, date, serviceId } }).then((r) => r.data.slots),
   createPublic: (data) => api.post("/appointments", data).then((r) => r.data),
+  mine: (phone) => api.get("/appointments/mine", { params: { phone } }).then((r) => r.data),
+  cancelPublic: (id, phone, code) => api.post(`/appointments/${id}/cancel-public`, { phone, code }).then((r) => r.data),
   createAdmin: (data) => api.post("/appointments/admin", data).then((r) => r.data),
   list: (params) => api.get("/appointments", { params }).then((r) => r.data),
   update: (id, data) => api.put(`/appointments/${id}`, data).then((r) => r.data),
